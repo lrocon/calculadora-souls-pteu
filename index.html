@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PT EU — Calculadora de Árvore de Souls</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ESQUERDA -->
+  <div class="col">
+    <div class="card">
+      <h2 class="g">Info do Slot Alvo</h2>
+      <div id="nodeInfo"><div class="ni-empty">Clique num node da árvore.</div></div>
+    </div>
+    <div class="card">
+      <h2>Calculadora de Foco</h2>
+      <div class="muted small" style="margin-bottom:8px">Escolha o foco (máx 100%) e otimize os pontos entre as souls colocadas.</div>
+      <div id="weights"></div>
+      <button class="accent" id="optBtn" style="width:100%;margin-top:8px">⚙️ Otimizar pontos</button>
+    </div>
+    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="invhead"><h2>Inventário de Souls</h2><span class="clr" id="clrOwned">Limpar</span></div>
+      <input type="text" id="soulSearch" placeholder="Buscar soul...">
+      <div class="filters" id="rarFilter">
+        <button data-r="ALL" class="on">Todas</button><button data-r="COMMON">Comum</button>
+        <button data-r="RARE">Raro</button><button data-r="LEGENDARY">Lend.</button>
+      </div>
+      <div id="invHint" class="muted small" style="margin:2px 0 6px"></div>
+      <div id="inv"></div>
+    </div>
+  </div>
+
+  <!-- CENTRO -->
+  <div class="col" style="min-height:0">
+    <div id="treeWrap"><div id="treeInner"></div></div>
+  </div>
+
+  <!-- DIREITA -->
+  <div class="col">
+    <div class="card">
+      <div class="flhead"><h2 style="margin:0">Sistema de Souls</h2><button class="red" id="resetBtn" style="padding:6px 12px">Resetar Árvore</button></div>
+      <div class="cfg"><span>Nodes Configurados:</span><b><span id="cfgN">0</span> / 34</b></div>
+      <div class="g2">
+        <button id="exportBtn">📤 Exportar Build</button>
+        <button id="importBtn">📥 Importar Build</button>
+      </div>
+      <div class="muted small" style="margin-top:12px">Slots de Save <span class="small">(shift+clique = salvar)</span></div>
+      <div class="saves" id="saves"><button data-slot="1">1</button><button data-slot="2">2</button><button data-slot="3">3</button><button data-slot="4">4</button></div>
+      <input type="file" id="importFile" accept=".json,application/json">
+    </div>
+
+    <div class="card">
+      <div class="flhead"><h2 style="margin:0">Fusion System</h2><span class="badge-av"><span id="ptFree">214</span> disponíveis</span></div>
+      <div class="row" style="justify-content:space-between;margin:10px 0 4px"><span class="small">Fusion Level: <b style="color:var(--purple2)" id="flOut">198</b></span><span class="small muted">Máx: 201</span></div>
+      <input type="range" id="fusionLevel" min="1" max="201" value="198">
+      <div class="flrow"><span>Usados: <span id="ptUsed">0</span></span><span>Limite: <span id="ptLimit">214</span></span></div>
+    </div>
+
+    <div class="card" style="flex:1;min-height:0;overflow:auto">
+      <h2>Resumo de Status de Souls</h2>
+      <div class="tabs" id="statTabs"><button data-t="GERAIS" class="on">Status Gerais</button><button data-t="PVP">Status PvP</button></div>
+      <div class="totals" id="totals"></div>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
