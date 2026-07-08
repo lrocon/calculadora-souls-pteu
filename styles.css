@@ -5,8 +5,12 @@
     --atk:#ef4444; --hp:#22c55e; --abs:#38bdf8; --move:#a855f7; --exp:#eab308; --red:#e0483d;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px}
-  .app{display:grid;grid-template-columns:300px 1fr 300px;gap:14px;padding:14px;height:100vh}
+  body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;display:flex;flex-direction:column;height:100vh}
+  .topnav{display:flex;gap:8px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .topnav button{background:transparent;border:1px solid transparent;color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding:9px 16px;border-radius:9px;cursor:pointer}
+  .topnav button:hover{color:var(--ink)}
+  .topnav button.on{background:var(--panel2);color:var(--accent);border-color:var(--line)}
+  .app{display:grid;grid-template-columns:300px 1fr 300px;gap:14px;padding:14px;flex:1;min-height:0}
   .col{display:flex;flex-direction:column;gap:14px;overflow:auto}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
   h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0 0 10px;font-weight:700}
@@ -55,8 +59,8 @@
   .inv-item.used:hover{border-color:transparent}
   .inv-item .tag{font-size:8px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-left:4px}
   /* ---- tree ---- */
-  #treeWrap{position:relative;overflow:auto;flex:1;background:radial-gradient(120% 80% at 50% -10%,#171d28 0%,#0a0c10 60%);border-radius:14px;border:1px solid var(--line)}
-  #treeInner{position:relative;margin:0 auto}
+  #treeWrap,#treeWrapB{position:relative;overflow:auto;flex:1;background:radial-gradient(120% 80% at 50% -10%,#171d28 0%,#0a0c10 60%);border-radius:14px;border:1px solid var(--line)}
+  #treeInner,#treeInnerB{position:relative;margin:0 auto}
   .pipes{position:absolute;left:0;top:0;pointer-events:none}
   .pipe{stroke:#2a313d;stroke-width:3;fill:none}
   .pipe.active{stroke:var(--purple);opacity:.75}
@@ -93,3 +97,14 @@
   .wrow{display:grid;grid-template-columns:80px 1fr 36px;gap:8px;align-items:center;margin-bottom:6px;font-size:11px}
   .sw{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px}
   input[type=file]{display:none}
+  /* ---- builder page: minhas souls ---- */
+  #invB{overflow:auto;flex:1;min-height:120px}
+  .own-row{display:flex;align-items:center;gap:9px;padding:6px;border-radius:10px;background:#0e131b;margin-bottom:5px}
+  .own-row.own-dim{opacity:.4}
+  .own-row img{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#0e1219}
+  .own-info{flex:1;min-width:0;font-size:12px}
+  .own-info .nm{font-weight:600}
+  .own-info .st{font-size:10px;color:var(--muted)}
+  .own-ranks{display:flex;gap:4px}
+  .rkbtn{padding:4px 7px;font-size:10px}
+  .rkbtn.on{background:var(--purple);color:#fff;border-color:var(--purple)}
