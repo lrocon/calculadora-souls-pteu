@@ -13,8 +13,8 @@ function boot(){
 function frameFor(n){ const r=FRAMES[n.rarity]||{}; return r[n.cat]||Object.values(r)[0]||''; }
 const M_BY_RAR={COMMON:18,RARE:26,LEGENDARY:34}, COST={COMMON:1,RARE:2,LEGENDARY:3};
 // raridades de soul aceitas por raridade de node
-const ALLOW={COMMON:['COMMON','RARE','LEGENDARY'],RARE:['COMMON','RARE','LEGENDARY'],LEGENDARY:['LEGENDARY']};
-const ALLOW_LBL={COMMON:'Todas',RARE:'Comum, Raro e Lend.',LEGENDARY:'Lendário'};
+const ALLOW={COMMON:['COMMON','RARE','LEGENDARY'],RARE:['RARE','LEGENDARY'],LEGENDARY:['LEGENDARY']};
+const ALLOW_LBL={COMMON:'Todas',RARE:'Raro e Lendário',LEGENDARY:'Lendário'};
 function rarFits(soulRar,nodeRar){ return (ALLOW[nodeRar]||[]).includes(soulRar); }
 const QTY={COMMON:[1,25,50],RARE:[1,15,30],LEGENDARY:[1,5,10]}, PBASE={COMMON:25,RARE:15,LEGENDARY:5};
 const CATGROUP={Offensive:["Attack Power","Attack Rating","Critical","Mana","Stamina","Movement Speed"],Defensive:["Abs","Defense","Block","Evade","Health"],Utility:["Aging Success","Exp","Own Spec Chance","Own Item Type"]};
