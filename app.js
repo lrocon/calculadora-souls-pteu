@@ -10,6 +10,28 @@ Promise.all([
 
 function boot(){
 
+// Cap de Fusion Level: +3 no dia 1 de cada mês (tabela até dez/2027).
+// Ago/2026 = 204 · Set = 207 · Out = 210 · … · Dez/2027 = 252.
+const FUSION_CAP_SCHEDULE={
+  '2026-07':201,'2026-08':204,'2026-09':207,'2026-10':210,'2026-11':213,'2026-12':216,
+  '2027-01':219,'2027-02':222,'2027-03':225,'2027-04':228,'2027-05':231,'2027-06':234,
+  '2027-07':237,'2027-08':240,'2027-09':243,'2027-10':246,'2027-11':249,'2027-12':252
+};
+function fusionCapKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function fusionCapMax(d=new Date()){
+  const keys=Object.keys(FUSION_CAP_SCHEDULE).sort();
+  const k=fusionCapKey(d);
+  if(FUSION_CAP_SCHEDULE[k]!=null) return FUSION_CAP_SCHEDULE[k];
+  if(k<keys[0]) return FUSION_CAP_SCHEDULE[keys[0]];
+  return FUSION_CAP_SCHEDULE[keys[keys.length-1]];
+}
+function applyFusionCap(){
+  const max=fusionCapMax(), el=document.getElementById('fusionLevel'), lbl=document.getElementById('flMax');
+  el.max=max; if(lbl) lbl.textContent='Máx: '+max;
+  if(+el.value>max) el.value=max;
+}
+applyFusionCap();
+
 function frameFor(n){ const r=FRAMES[n.rarity]||{}; return r[n.cat]||Object.values(r)[0]||''; }
 const M_BY_RAR={COMMON:18,RARE:26,LEGENDARY:34}, COST={COMMON:1,RARE:2,LEGENDARY:3};
 // raridades de soul aceitas por raridade de node
@@ -146,7 +168,7 @@ function mergeSoul(soul){ const key=soul.name+'|'+soul.rarity; if(SOULS.some(s=>
   SOULS.push({name:soul.name,asset:soul.asset||'',rarity:soul.rarity,pvp:!!soul.isPvp,drop:soul.dropsFrom||'',price:soul.priceRange||'',stats:cats.map((c,i)=>({stat:c,lv1:conv((soul.lv1Value||[])[i]),lv2:conv((soul.lv2Value||[])[i]),lv3:conv((soul.lv3Value||[])[i])}))}); }
 function loadBuild(obj){ const data=obj.data||{}; NODES=buildTree(); const byId={}; NODES.forEach(n=>byId[n.id]=n);
   Object.entries(data).forEach(([id,e])=>{ const n=byId[id]; if(!n||!e)return; if(e.soul){ mergeSoul(e.soul); n.soul=e.soul.name+'|'+e.soul.rarity; } n.level=e.level||0; n.rank=e.rank||1; n.qty=e.quantity||0; });
-  if(obj.fusionLevel!=null) document.getElementById('fusionLevel').value=Math.min(201,Math.max(1,obj.fusionLevel));
+  if(obj.fusionLevel!=null) document.getElementById('fusionLevel').value=Math.min(fusionCapMax(),Math.max(1,obj.fusionLevel));
   selectedId=null; renderInv(); refresh(); }
 function dumpBuild(){ const data={}; NODES.filter(n=>n.soul&&n.level>0).forEach(n=>{ const s=SOULS.find(x=>skey(x)===n.soul); if(!s)return; const fmt=lv=>s.stats.map(x=>{const v=x['lv'+lv];return v?(v.n+(v.pct?'%':'')):'';});
     data[n.id]={level:n.level,rank:n.rank||1,quantity:n.qty||0,soul:{name:s.name,asset:s.asset,category:s.stats.map(x=>x.stat),rarity:s.rarity,priceRange:s.price||'N/A',dropsFrom:s.drop||'N/A',lv1Value:fmt(1),lv2Value:fmt(2),lv3Value:fmt(3)}}; });
