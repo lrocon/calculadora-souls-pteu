@@ -35,8 +35,8 @@ applyFusionCap();
 function frameFor(n){ const r=FRAMES[n.rarity]||{}; return r[n.cat]||Object.values(r)[0]||''; }
 const M_BY_RAR={COMMON:18,RARE:26,LEGENDARY:34}, COST={COMMON:1,RARE:2,LEGENDARY:3};
 // raridades de soul aceitas por raridade de node
-const ALLOW={COMMON:['COMMON','RARE','LEGENDARY'],RARE:['COMMON','RARE','LEGENDARY'],LEGENDARY:['LEGENDARY']};
-const ALLOW_LBL={COMMON:'Todas',RARE:'Comum, Raro e Lend.',LEGENDARY:'Lendário'};
+const ALLOW={COMMON:['COMMON','RARE','LEGENDARY'],RARE:['RARE','LEGENDARY'],LEGENDARY:['LEGENDARY']};
+const ALLOW_LBL={COMMON:'Todas',RARE:'Raro e Lendário',LEGENDARY:'Lendário'};
 function rarFits(soulRar,nodeRar){ return (ALLOW[nodeRar]||[]).includes(soulRar); }
 const QTY={COMMON:[1,25,50],RARE:[1,15,30],LEGENDARY:[1,5,10]}, PBASE={COMMON:25,RARE:15,LEGENDARY:5};
 const CATGROUP={Offensive:["Attack Power","Attack Rating","Critical","Mana","Stamina","Movement Speed"],Defensive:["Abs","Defense","Block","Evade","Health"],Utility:["Aging Success","Exp","Own Spec Chance","Own Item Type"]};
@@ -62,8 +62,8 @@ const CONN=[
   ['h1_0','h1_1'],['h1_1','h1_2'],['h1_2','h1_3'],['h1_3','h1_4'],['h1_4','h1_5'],['h1_5','h1_6'],
   ['h1_0','lv_3'],['lv_3','lv_4'],['lv_4','lv_5'],['lv_5','lv_6'],['lv_6','h2_0'],
   ['h1_6','rv_3'],['rv_3','rv_4'],['rv_4','rv_5'],['rv_5','rv_6'],['rv_6','h2_6'],
-  ['h2_0','h2_1'],['h2_1','h2_2'],['h2_2','h2_3'],['h2_3','h2_4'],['h2_4','h2_5'],['h2_5','h2_6'],
-  ['h2_2','bv2_8'],['bv2_8','bv2_9'],['h2_3','bv3_8'],['bv3_8','bv3_9'],['h2_4','bv4_8'],['bv4_8','bv4_9']
+  ['h2_0','h2_1'],['h2_1','h2_2'],['h2_4','h2_5'],['h2_5','h2_6'],
+  ['h2_0','bv0_8'],['h2_2','bv2_8'],['bv2_8','bv2_9'],['h2_3','bv3_8'],['bv3_8','bv3_9'],['h2_4','bv4_8'],['bv4_8','bv4_9'],['h2_6','bv6_8']
 ];
 function edges(){ const by={}; NODES.forEach(n=>by[n.id]=n); return CONN.map(([a,b])=>[by[a],by[b]]).filter(p=>p[0]&&p[1]); }
 
@@ -205,6 +205,155 @@ document.querySelectorAll('#saves button').forEach(b=>b.addEventListener('click'
   if(e.shiftKey){ localStorage.setItem(slot,JSON.stringify(dumpBuild())); b.textContent='✓'; setTimeout(()=>b.textContent=b.dataset.slot,800); }
   else { const j=localStorage.getItem(slot); if(!j){flash('Slot '+b.dataset.slot+' vazio.');return;} loadBuild(JSON.parse(j)); } }));
 
+// ================= Página 2: Gerador de Build =================
+function edgesForNodes(nodesArr){ const by={}; nodesArr.forEach(n=>by[n.id]=n); return CONN.map(([a,b])=>[by[a],by[b]]).filter(p=>p[0]&&p[1]); }
+function totalsForNodes(nodesArr,pvp){ const t={}; nodesArr.forEach(n=>nodeContribs(n).forEach(c=>{ if(!!c.pvp!==!!pvp)return; if(!t[c.stat])t[c.stat]={flat:0,pct:0}; if(c.val.pct)t[c.stat].pct+=c.val.n; else t[c.stat].flat+=c.val.n; })); return t; }
+function limitB(){ return (+document.getElementById('fusionLevelB').value||1)+16; }
+function usedB(nodesArr){ return nodesArr.reduce((s,n)=>s+nodeCost(n),0); }
+
+// pesos (foco) da página 2
+function getWB(){ const w={}; FOCUS.forEach(f=>w[f.key]=+document.getElementById('wB_'+sid(f.key)).value); return w; }
+function wSumB(){ const w=getWB(); return FOCUS.reduce((s,f)=>s+w[f.key],0); }
+function renderWeightsB(){ const box=document.getElementById('weightsB'); box.innerHTML='';
+  FOCUS.forEach(f=>{ const d=document.createElement('div'); d.className='wrow';
+    d.innerHTML=`<span><span class="sw" style="background:${cvar(f.color)}"></span>${f.label}</span><input type="range" id="wB_${sid(f.key)}" min="0" max="100" value="0"><span id="wvB_${sid(f.key)}">0%</span>`; box.appendChild(d);});
+  FOCUS.forEach(f=>document.getElementById('wB_'+sid(f.key)).addEventListener('input',()=>{clampB(f.key);wlabelsB();}));
+  document.getElementById('wB_'+sid('Attack Power')).value=100; wlabelsB(); }
+function clampB(ch){ let sum=wSumB(); if(sum<=100)return; let over=sum-100; const o=FOCUS.filter(f=>f.key!==ch);
+  let pool=o.reduce((s,f)=>s+ +document.getElementById('wB_'+sid(f.key)).value,0);
+  o.forEach(f=>{const el=document.getElementById('wB_'+sid(f.key));const v=+el.value; el.value=pool>0?Math.max(0,Math.round(v-over*(v/pool))):0;}); }
+function wlabelsB(){ FOCUS.forEach(f=>document.getElementById('wvB_'+sid(f.key)).textContent=document.getElementById('wB_'+sid(f.key)).value+'%'); }
+
+// inventário "eu possuo" (persistido no localStorage)
+function loadOwned(){ try{ return JSON.parse(localStorage.getItem('ptEuOwnedSouls')||'{}'); }catch(e){ return {}; } }
+function saveOwned(){ localStorage.setItem('ptEuOwnedSouls',JSON.stringify(OWNED)); }
+let OWNED=loadOwned(); let rarFilterValB='ALL';
+// tipo de build: PVE só usa souls normais, PVP só usa souls de PVP
+function loadBuildMode(){ const v=localStorage.getItem('ptEuBuildMode'); return v==='PVP'?'PVP':'PVE'; }
+function saveBuildMode(){ localStorage.setItem('ptEuBuildMode',buildMode); }
+let buildMode=loadBuildMode();
+function renderOwnedList(){ const box=document.getElementById('invB'); box.innerHTML=''; const q=document.getElementById('soulSearchB').value.toLowerCase();
+  const list=SOULS.filter(s=>{ if(s.rarity==='N/A')return false; if(!s.name.toLowerCase().includes(q))return false; return rarFilterValB==='ALL'||s.rarity===rarFilterValB; });
+  list.sort((a,b)=>a.name.localeCompare(b.name));
+  list.forEach(s=>{ const key=skey(s); const rank=OWNED[key]||0; const stat=s.stats.filter(x=>x.stat!=='N/A').map(x=>x.stat)[0]||'';
+    const mismatch=(buildMode==='PVP')!==!!s.pvp;
+    const d=document.createElement('div'); d.className='own-row'+(mismatch?' own-dim':''); d.dataset.k=key;
+    d.innerHTML=`<img src="${IMG}${s.asset}" onerror="this.style.visibility='hidden'">
+      <span class="own-info"><div class="nm">${s.name} <span class="rp ${s.rarity}">${RAR[s.rarity].n}</span>${s.pvp?'<span class="tag">PVP</span>':''}</div><div class="st">${stat}</div></span>
+      <div class="own-ranks">${[0,1,2,3].map(r=>`<button class="rkbtn ${rank===r?'on':''}" data-r="${r}">${r===0?'Lvl 0':'Lvl '+r}</button>`).join('')}</div>`;
+    d.querySelectorAll('.rkbtn').forEach(b=>b.addEventListener('click',()=>{ const r=+b.dataset.r; if(r===0){ delete OWNED[key]; } else { OWNED[key]=r; } saveOwned(); renderOwnedList(); }));
+    box.appendChild(d); }); }
+
+// árvore gerada (somente leitura)
+let NODES2=buildTree();
+function renderTreeB(){ const inner=document.getElementById('treeInnerB'); let mx=0,my=0; NODES2.forEach(n=>{mx=Math.max(mx,n.x);my=Math.max(my,n.y);});
+  const W=mx+110,H=my+120; let lines='';
+  edgesForNodes(NODES2).forEach(([a,b])=>{ const act=a.soul&&a.level>0&&b.soul&&b.level>0; lines+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="pipe${act?' active':''}"/>`; });
+  let html=`<svg class="pipes" width="${W}" height="${H}">${lines}</svg>`;
+  NODES2.forEach(n=>{ const soul=n.soul?SOULS.find(s=>skey(s)===n.soul):null; const dc=cvar(RAR[n.rarity].c2);
+    const dots=soul?[0,1,2].map(i=>`<span class="rd rd${i+1} ${(n.rank||1)>i?'on':''}" style="color:${dc}"></span>`).join(''):'';
+    const nsoul=soul?`<img class="nsoul" src="${IMG}${soul.asset}" onerror="this.style.visibility='hidden'">`:'';
+    const lvl=soul?`<div class="nlvl">${n.level}</div>`:'';
+    html+=`<div class="tnode" style="left:${n.x}px;top:${n.y}px"><div class="nframe" style="background-image:url('${frameFor(n)}')">${nsoul}${dots}${lvl}</div></div>`; });
+  inner.style.width=W+'px'; inner.style.height=H+'px'; inner.innerHTML=html; }
+
+let statTabB='GERAIS';
+function renderTotalsB(){ const t=totalsForNodes(NODES2,statTabB==='PVP'); const box=document.getElementById('totalsB'); box.innerHTML='';
+  const order=['Attack Power','Attack Rating','Critical','Defense','Abs','Block','Evade','Health','Mana','Stamina','Movement Speed','Exp','Aging Success','Own Spec Chance','Own Item Type'];
+  const keys=order.filter(k=>t[k]); Object.keys(t).forEach(k=>{if(!keys.includes(k))keys.push(k);});
+  if(!keys.length) box.innerHTML='<div class="muted small" style="padding:10px 0">Nenhuma soul na build ainda.</div>';
+  const LBL={'Defense':'Defense Rate','Abs':'Absorption','Movement Speed':'Speed','Health':'HP Bonus','Exp':'Exp'};
+  keys.forEach(k=>{ const v=t[k]; const disp=((v.flat?('+'+(+v.flat.toFixed(2))):'')+(v.flat&&v.pct?' ':'')+(v.pct?('+'+(+v.pct.toFixed(2))+'%'):''))||'0';
+    const d=document.createElement('div'); d.className='stat'; d.innerHTML=`<span>${LBL[k]||k}:</span><b>${disp}</b>`; box.appendChild(d); });
+  const lim=limitB(),u=usedB(NODES2); document.getElementById('flOutB').textContent=document.getElementById('fusionLevelB').value;
+  document.getElementById('ptLimitB').textContent=lim; document.getElementById('ptUsedB').textContent=u; document.getElementById('ptFreeB').textContent=Math.max(0,lim-u); }
+function flashB(msg){ const b=document.getElementById('msgB'); b.style.color='var(--accent)'; b.textContent=msg; setTimeout(()=>{b.textContent='';},2200); }
+function refreshB(){ renderTreeB(); renderTotalsB(); }
+
+function soulScore(s,rank,w,useAll,scale){ let g=0; s.stats.forEach(x=>{ if(x.stat==='N/A')return; const v=x['lv'+rank]; if(!v)return;
+  const wt=useAll?1:((FOCUS.find(f=>f.key===x.stat)?w[x.stat]:0)/100); g+=wt*(v.n/(scale[x.stat]||1)); }); return g; }
+
+function generateBuild(){
+  const owned=Object.keys(OWNED).map(key=>({soul:SOULS.find(s=>skey(s)===key),rank:OWNED[key]}))
+    .filter(o=>o.soul && !!o.soul.pvp===(buildMode==='PVP'));
+  if(!owned.length){ flashB('Marque ao menos uma soul de '+(buildMode==='PVP'?'PVP':'PVE')+' que você possui.'); return; }
+  NODES2=buildTree();
+  const byId={}; NODES2.forEach(n=>byId[n.id]=n);
+  const adj={}; NODES2.forEach(n=>adj[n.id]=[]);
+  CONN.forEach(([a,b])=>{ if(adj[a]&&adj[b]){ adj[a].push(b); adj[b].push(a); } });
+  const w=getWB(), useAll=wSumB()<=0;
+  const scale={}; SOULS.forEach(s=>s.stats.forEach(x=>{ if(x.stat==='N/A')return; const v=x.lv3||x.lv2||x.lv1; if(v)scale[x.stat]=Math.max(scale[x.stat]||0,v.n); }));
+  const remaining=owned.slice();
+
+  // a árvore é uma tree pura (sem ciclos): calcula pai/ordem BFS a partir da raiz t1
+  const parent={}, bfsOrder=['t1']; { const visited=new Set(['t1']), queue=['t1'];
+    while(queue.length){ const cur=queue.shift();
+      (adj[cur]||[]).forEach(nb=>{ if(!visited.has(nb)){ visited.add(nb); parent[nb]=cur; bfsOrder.push(nb); queue.push(nb); } }); } }
+  const childrenOf={}; Object.keys(parent).forEach(id=>{ (childrenOf[parent[id]]=childrenOf[parent[id]]||[]).push(id); });
+
+  const RPREC={COMMON:0,RARE:1,LEGENDARY:2}; // quão "preciosa"/escassa é a raridade (Lendária só serve em node Lendário)
+  function candidatesFor(n){ const list=[];
+    remaining.forEach((o,i)=>{ if(!rarFits(o.soul.rarity,n.rarity))return; if(!nodeAccepts(n.cat,o.soul))return;
+      list.push({i,score:soulScore(o.soul,o.rank,w,useAll,scale),rarity:o.soul.rarity}); });
+    return list; }
+
+  // não vale a pena abrir um ramo (gastando pontos em nodes de passagem) se nada ali dentro
+  // realmente contribui pro foco escolhido — verifica isso das pontas pra raiz antes de preencher
+  function nodeHasOwnValue(n){ return remaining.some(o=>rarFits(o.soul.rarity,n.rarity) && nodeAccepts(n.cat,o.soul) && soulScore(o.soul,o.rank,w,useAll,scale)>0); }
+  const hasValueBelow={};
+  bfsOrder.slice().reverse().forEach(id=>{ const n=byId[id];
+    hasValueBelow[id]= nodeHasOwnValue(n) || (childrenOf[id]||[]).some(c=>hasValueBelow[c]); });
+
+  // expansão gulosa por frente de propagação: a cada passo, entre TODOS os nodes já alcançáveis
+  // (pai preenchido), preenche o par (node, soul) de MAIOR valor pro foco disponível no momento —
+  // isso espalha as várias souls boas que o usuário possui pelos vários nodes que aceitam elas,
+  // em vez de reservar nodes de passagem só pra "guardar" souls pra uma única ponta da árvore.
+  // Só recorre a um preenchimento de sacrifício (pior soul disponível) quando não há mais nenhuma
+  // soul de valor>0 entre os alcançáveis, mas ainda vale abrir caminho pra algo bom mais à frente.
+  let eligible=['t1'];
+  while(eligible.length){
+    let best=null;
+    eligible.forEach(id=>{ const n=byId[id];
+      candidatesFor(n).forEach(c=>{ if(c.score>0 && (!best || c.score>best.score || (c.score===best.score && M_BY_RAR[n.rarity]>M_BY_RAR[byId[best.id].rarity]))) best={id,candIdx:c.i,score:c.score}; }); });
+    if(!best){
+      let bridge=null;
+      eligible.forEach(id=>{ if(!hasValueBelow[id])return; const n=byId[id]; const cands=candidatesFor(n); if(!cands.length)return;
+        cands.sort((a,b)=>(a.score-b.score)||(RPREC[a.rarity]-RPREC[b.rarity]));
+        if(!bridge || cands[0].score<bridge.score) bridge={id,candIdx:cands[0].i,score:cands[0].score}; });
+      best=bridge;
+    }
+    if(!best)break;
+    const n=byId[best.id], o=remaining.splice(best.candIdx,1)[0];
+    n.soul=skey(o.soul); n.level=1; n.rank=o.rank; n.qty=(QTY[o.soul.rarity]||[1,1,1])[o.rank-1];
+    eligible=eligible.filter(id=>id!==best.id);
+    (childrenOf[best.id]||[]).forEach(c=>eligible.push(c));
+  }
+
+  const filled=NODES2.filter(n=>n.soul&&n.level>0);
+  if(!filled.length){ flashB('Não foi possível conectar a árvore até a raiz (t1) com as souls possuídas.'); refreshB(); return; }
+  { const budget=limitB();
+    const gp=n=>{ const s=SOULS.find(x=>skey(x)===n.soul); if(!s)return 0; let g=0; s.stats.forEach(x=>{ if(x.stat==='N/A')return; const v=x['lv'+(n.rank||1)]; if(!v)return; const d=Yf(v.n,n.level+1,n.rarity)-Yf(v.n,n.level,n.rarity); const wt=useAll?1:((FOCUS.find(f=>f.key===x.stat)?w[x.stat]:0)/100); g+=wt*(d/(scale[x.stat]||1)); }); return g/(COST[n.rarity]||1); };
+    let spent=filled.reduce((s,n)=>s+(COST[n.rarity]||1),0);
+    if(spent>budget){ filled.slice().sort((a,b)=>gp(a)-gp(b)).forEach(n=>{ if(spent>budget){spent-=(COST[n.rarity]||1);n.level=0;} }); }
+    while(true){ let bm=null,bg=1e-12; filled.forEach(n=>{ if(n.level<1||n.level>=99)return; const c=COST[n.rarity]||1; if(spent+c>budget)return; const g=gp(n); if(g>bg){bg=g;bm=n;} }); if(!bm)break; bm.level++; spent+=COST[bm.rarity]||1; } }
+  refreshB();
+}
+
+// eventos página 2
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  document.getElementById('page-tree').style.display=b.dataset.page==='tree'?'grid':'none';
+  document.getElementById('page-builder').style.display=b.dataset.page==='builder'?'grid':'none'; }));
+document.getElementById('soulSearchB').addEventListener('input',renderOwnedList);
+document.getElementById('clrOwnedB').addEventListener('click',()=>{ OWNED={}; saveOwned(); document.getElementById('soulSearchB').value=''; rarFilterValB='ALL'; document.querySelectorAll('#rarFilterB button').forEach(x=>x.classList.toggle('on',x.dataset.r==='ALL')); renderOwnedList(); });
+document.querySelectorAll('#rarFilterB button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#rarFilterB button').forEach(x=>x.classList.remove('on'));b.classList.add('on');rarFilterValB=b.dataset.r;renderOwnedList();}));
+document.querySelectorAll('#statTabsB button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#statTabsB button').forEach(x=>x.classList.remove('on'));b.classList.add('on');statTabB=b.dataset.t;renderTotalsB();}));
+document.getElementById('fusionLevelB').addEventListener('input',renderTotalsB);
+document.getElementById('genBtn').addEventListener('click',generateBuild);
+document.querySelectorAll('#modeSel button').forEach(b=>{ b.classList.toggle('on',b.dataset.m===buildMode);
+  b.addEventListener('click',()=>{ document.querySelectorAll('#modeSel button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); buildMode=b.dataset.m; saveBuildMode(); renderOwnedList(); }); });
+
 renderWeights(); renderInv(); refresh();
+renderWeightsB(); renderOwnedList(); refreshB();
 
 }

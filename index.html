@@ -7,7 +7,12 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="app">
+<nav class="topnav">
+  <button class="navbtn on" data-page="tree">🌳 Árvore de Souls</button>
+  <button class="navbtn" data-page="builder">🧩 Gerador de Build</button>
+</nav>
+
+<div class="app" id="page-tree">
 
   <!-- ESQUERDA -->
   <div class="col">
@@ -66,6 +71,63 @@
     </div>
   </div>
 </div>
+
+<div class="app" id="page-builder" style="display:none">
+
+  <!-- ESQUERDA: minhas souls -->
+  <div class="col">
+    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="invhead"><h2>Minhas Souls</h2><span class="clr" id="clrOwnedB">Limpar seleção</span></div>
+      <div class="muted small" style="margin-bottom:8px">Todas as souls começam no Lvl 0 (não possui). Selecione o nível da soul que você tem.</div>
+      <input type="text" id="soulSearchB" placeholder="Buscar soul...">
+      <div class="filters" id="rarFilterB">
+        <button data-r="ALL" class="on">Todas</button><button data-r="COMMON">Comum</button>
+        <button data-r="RARE">Raro</button><button data-r="LEGENDARY">Lend.</button>
+      </div>
+      <div id="invB"></div>
+    </div>
+  </div>
+
+  <!-- CENTRO: árvore gerada -->
+  <div class="col" style="min-height:0">
+    <div id="treeWrapB"><div id="treeInnerB"></div></div>
+  </div>
+
+  <!-- DIREITA: foco, fusion, gerar -->
+  <div class="col">
+    <div class="card">
+      <h2>Tipo de Build</h2>
+      <div class="muted small" style="margin-bottom:8px">Souls de PVP só entram em builds PVP; souls normais só entram em builds PVE.</div>
+      <div class="filters" id="modeSel">
+        <button data-m="PVE" class="on">🛡️ PVE</button>
+        <button data-m="PVP">⚔️ PVP</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Calculadora de Foco</h2>
+      <div class="muted small" style="margin-bottom:8px">Escolha o foco (máx 100%) para priorizar a build gerada.</div>
+      <div id="weightsB"></div>
+    </div>
+
+    <div class="card">
+      <div class="flhead"><h2 style="margin:0">Fusion System</h2><span class="badge-av"><span id="ptFreeB">214</span> disponíveis</span></div>
+      <div class="row" style="justify-content:space-between;margin:10px 0 4px"><span class="small">Fusion Level: <b style="color:var(--purple2)" id="flOutB">198</b></span><span class="small muted">Máx: 201</span></div>
+      <input type="range" id="fusionLevelB" min="1" max="201" value="198">
+      <div class="flrow"><span>Usados: <span id="ptUsedB">0</span></span><span>Limite: <span id="ptLimitB">214</span></span></div>
+    </div>
+
+    <button class="accent" id="genBtn" style="width:100%">⚙️ Gerar Build</button>
+    <div class="muted small" id="msgB" style="min-height:14px;text-align:center"></div>
+
+    <div class="card" style="flex:1;min-height:0;overflow:auto">
+      <h2>Resumo de Status de Souls</h2>
+      <div class="tabs" id="statTabsB"><button data-t="GERAIS" class="on">Status Gerais</button><button data-t="PVP">Status PvP</button></div>
+      <div class="totals" id="totalsB"></div>
+    </div>
+  </div>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>
